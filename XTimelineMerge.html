@@ -241,7 +241,17 @@
     <div class="card">
       <div class="pane-title">1. Script Ekstrak di Console Browser (X.com)</div>
       <div class="helper">
-        Buka tab <strong>Posts</strong>, <strong>Replies</strong>, atau <strong>Reposts</strong> di profil X, scroll sesuai kebutuhan, lalu jalankan script di bawah pada DevTools Console (F12). Hasil JSON otomatis tersalin ke clipboard untuk ditempel di langkah 2.
+        Buka tab <strong>Posts</strong>, <strong>Replies</strong>, atau <strong>Reposts</strong> di profil X, pilih rentang bulan di bawah, lalu jalankan script pada DevTools Console (F12). Script akan <strong>auto-scroll</strong> dan berhenti otomatis saat melewati bulan awal.
+      </div>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
+        <label style="font-size: 13px; color: var(--text-muted);">
+          Dari Bulan:
+          <input type="month" id="fromMonth" value="2026-07" style="margin-left: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(15,23,42,0.7); color: var(--text-main);" />
+        </label>
+        <label style="font-size: 13px; color: var(--text-muted);">
+          Sampai Bulan:
+          <input type="month" id="toMonth" value="2026-12" style="margin-left: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(15,23,42,0.7); color: var(--text-main);" />
+        </label>
       </div>
       <div class="btn-row">
         <button class="btn btn-primary" onclick="copyExtractor('post')">Copy Script Tab Posts</button>
@@ -344,52 +354,86 @@
       setTimeout(() => t.classList.remove("show"), 2200);
     }
 
+    function getMonthBounds() {
+      const fromVal = document.getElementById("fromMonth").value || "2026-07";
+      const toVal = document.getElementById("toMonth").value || "2026-12";
+      const [fy, fm] = fromVal.split("-").map(Number);
+      const [ty, tm] = toVal.split("-").map(Number);
+      const minTs = Math.floor(new Date(fy, fm - 1, 1, 0, 0, 0).getTime() / 1000);
+      const maxTs = Math.floor(new Date(ty, tm, 0, 23, 59, 59).getTime() / 1000);
+      return { minTs, maxTs };
+    }
+
     function buildExtractorScript(type) {
+      const { minTs, maxTs } = getMonthBounds();
       return `(() => {
+  const minTs = ${minTs};
+  const maxTs = ${maxTs};
   const collected = new Map();
+  let stopped = false;
   const snowflakeToUnix = (url) => {
     const m = url.match(/\\/status\\/(\\d+)/);
     if (!m) return 0;
     return Number((BigInt(m[1]) >> 22n) + 1288834974657n) / 1000 | 0;
   };
+  const finish = () => {
+    if (stopped) return;
+    stopped = true;
+    clearInterval(timer);
+    const arr = Array.from(collected.values());
+    navigator.clipboard.writeText(JSON.stringify(arr, null, 2)).then(() => {
+      btn.textContent = 'Tersalin ' + arr.length + ' item!';
+      btn.style.background = '#059669';
+      setTimeout(() => btn.remove(), 3000);
+    }).catch(() => {
+      btn.textContent = 'Klik lagi untuk Copy (' + arr.length + ')';
+      btn.style.background = '#059669';
+      stopped = false;
+    });
+  };
   const scan = () => {
+    if (stopped) return;
+    let reachedOlder = false;
     document.querySelectorAll('article').forEach(el => {
+      const isPinned = el.innerText.includes('Pinned') || !!el.querySelector('[data-testid="socialContext"]')?.innerText.includes('Pinned');
       const timeEl = el.querySelector('time[datetime]') || el.querySelector('time');
       const linkEl = (timeEl && timeEl.closest('a')) || el.querySelector('a[href*="/status/"]');
       const textEl = el.querySelector('[data-testid="tweetText"]') || el.querySelector('[lang]');
       const url = linkEl ? linkEl.href : '';
-      if (!url || collected.has(url)) return;
+      if (!url) return;
       const iso = timeEl ? timeEl.getAttribute('datetime') : '';
       const timestamp = iso ? Math.floor(new Date(iso).getTime() / 1000) : snowflakeToUnix(url);
       if (!timestamp) return;
-      collected.set(url, {
-        type: '${type}',
-        timestamp,
-        iso: iso || new Date(timestamp * 1000).toISOString(),
-        url,
-        text: textEl ? textEl.innerText.replace(/\\s+/g, ' ').trim() : ''
-      });
+      if (!isPinned && timestamp < minTs) {
+        reachedOlder = true;
+        return;
+      }
+      if (timestamp >= minTs && timestamp <= maxTs && !collected.has(url)) {
+        collected.set(url, {
+          type: '${type}',
+          timestamp,
+          iso: iso || new Date(timestamp * 1000).toISOString(),
+          url,
+          text: textEl ? textEl.innerText.replace(/\\s+/g, ' ').trim() : ''
+        });
+      }
     });
-    btn.textContent = 'Selesai & Copy (' + collected.size + ' ${type})';
+    btn.textContent = 'Auto-Scroll... (' + collected.size + ' ${type})';
+    if (reachedOlder) {
+      finish();
+    } else {
+      window.scrollBy(0, 900);
+    }
   };
   const old = document.getElementById('lanautica-x-btn');
   if (old) old.remove();
   const btn = document.createElement('button');
   btn.id = 'lanautica-x-btn';
   btn.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:999999;padding:12px 18px;background:#0ea5e9;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.4);';
-  btn.onclick = () => {
-    clearInterval(timer);
-    const arr = Array.from(collected.values());
-    navigator.clipboard.writeText(JSON.stringify(arr, null, 2)).then(() => {
-      btn.textContent = 'Tersalin ' + arr.length + ' item!';
-      btn.style.background = '#059669';
-      setTimeout(() => btn.remove(), 2500);
-    });
-  };
+  btn.onclick = finish;
   document.body.appendChild(btn);
   scan();
-  const timer = setInterval(scan, 600);
-  console.log('Live collector aktif (${type}). Scroll halaman X, lalu klik tombol biru di pojok kanan bawah.');
+  const timer = setInterval(scan, 900);
 })();`;
     }
 
