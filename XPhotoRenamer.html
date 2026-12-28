@@ -352,9 +352,12 @@
       }
     }
 
-    async function downloadSingle(url, filename) {
+    async function downloadSingle(url, filename, fallbackUrl) {
       try {
-        const res = await fetch(url);
+        let res = await fetch(url);
+        if (!res.ok && fallbackUrl && fallbackUrl !== url) {
+          res = await fetch(fallbackUrl);
+        }
         if (!res.ok) throw new Error("Fetch gagal");
         const blob = await res.blob();
         const blobUrl = URL.createObjectURL(blob);
@@ -364,9 +367,9 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(blobUrl);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
       } catch {
-        window.open(url, "_blank", "noopener,noreferrer");
+        window.open(fallbackUrl || url, "_blank", "noopener,noreferrer");
       }
     }
 
@@ -375,8 +378,12 @@
       const btn = document.getElementById("downloadAllBtn");
       btn.disabled = true;
       btn.textContent = "Mengunduh...";
-      for (const item of currentItems) {
-        await downloadSingle(item.url, item.filename);
+      for (let i = 0; i < currentItems.length; i++) {
+        const item = currentItems[i];
+        await downloadSingle(item.url, item.filename, item.fallbackUrl);
+        if (i < currentItems.length - 1) {
+          await new Promise(r => setTimeout(r, 350));
+        }
       }
       btn.disabled = false;
       btn.textContent = "Download Semua";
@@ -425,7 +432,7 @@
           const ext = getExt(photo.url);
           const filename = `${unix}-${slideNum}${ext}`;
 
-          currentItems.push({ url: origUrl, filename });
+          currentItems.push({ url: origUrl, fallbackUrl: photo.url, filename });
 
           const itemEl = document.createElement("div");
           itemEl.className = "photo-item";
@@ -448,7 +455,7 @@
           dlBtn.style.padding = "8px 12px";
           dlBtn.style.fontSize = "13px";
           dlBtn.textContent = "Download";
-          dlBtn.onclick = () => downloadSingle(origUrl, filename);
+          dlBtn.onclick = () => downloadSingle(origUrl, filename, photo.url);
 
           footerEl.appendChild(nameEl);
           footerEl.appendChild(dlBtn);
