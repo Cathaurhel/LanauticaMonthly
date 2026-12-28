@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>X Photo &amp; Unix Renamer - Lanautica</title>
+  <title>X Post &amp; Photo Helper - Lanautica</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -273,7 +273,7 @@
 
   <div class="header-nav">
     <a href="index.html" class="back-btn">Hub Utama</a>
-    <div class="page-title">X Photo &amp; Unix Renamer</div>
+    <div class="page-title">X Post &amp; Photo Helper</div>
     <div style="width: 80px;"></div>
   </div>
 
@@ -282,7 +282,7 @@
       <div class="pane-title">Masukkan Link Postingan X (Twitter)</div>
       <div class="input-row">
         <input type="text" id="tweetUrl" placeholder="https://x.com/username/status/1234567890123456789" />
-        <button class="btn btn-primary" id="fetchBtn" onclick="fetchPhotos()">Ambil Foto</button>
+        <button class="btn btn-primary" id="fetchBtn" onclick="fetchPhotos()">Ambil Post</button>
       </div>
       <div class="helper-text">Otomatis mengambil timestamp postingan dan menamai setiap slide menjadi {unix}-001, -002, dst.</div>
       <div class="status-box status-error" id="errorBox"></div>
@@ -302,10 +302,10 @@
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--card-border); border-radius: 14px; padding: 14px;">
         <div>
-          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Timestamp (Unix)</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Time (WIB)</div>
           <div style="display: flex; gap: 8px; align-items: center;">
             <input type="text" id="metaUnix" readonly style="padding: 8px 10px; font-size: 13px;" />
-            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaUnix', 'Timestamp')">Copy</button>
+            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaUnix', 'Time')">Copy</button>
           </div>
         </div>
         <div>
@@ -439,6 +439,18 @@
       }
     }
 
+    function formatWibOriginal(unixSec) {
+      const d = new Date(unixSec * 1000);
+      const wib = new Date(d.toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
+      const m = wib.getMonth() + 1;
+      const day = wib.getDate();
+      const y = wib.getFullYear();
+      const h = wib.getHours();
+      const min = String(wib.getMinutes()).padStart(2, "0");
+      const sec = String(wib.getSeconds()).padStart(2, "0");
+      return `${m}/${day}/${y} ${h}:${min}:${sec}`;
+    }
+
     async function fetchPhotos() {
       const urlInput = document.getElementById("tweetUrl").value.trim();
       const fetchBtn = document.getElementById("fetchBtn");
@@ -469,11 +481,12 @@
         }
 
         const unix = tweet.created_timestamp || Math.floor(new Date(tweet.created_at).getTime() / 1000);
+        const wibFormatted = formatWibOriginal(unix);
         const cleanUrl = `https://x.com/${tweet.author.screen_name}/status/${tweetId}`;
         const captionText = tweet.text || "";
 
-        currentMeta = { unix: String(unix), caption: captionText, url: cleanUrl };
-        document.getElementById("metaUnix").value = String(unix);
+        currentMeta = { unix: wibFormatted, caption: captionText, url: cleanUrl };
+        document.getElementById("metaUnix").value = wibFormatted;
         document.getElementById("metaCaption").value = captionText;
         document.getElementById("metaUrl").value = cleanUrl;
 
@@ -534,7 +547,7 @@
         showError(err.message || "Terjadi kesalahan saat mengambil foto.");
       } finally {
         fetchBtn.disabled = false;
-        fetchBtn.textContent = "Ambil Foto";
+        fetchBtn.textContent = "Ambil Post";
       }
     }
 
