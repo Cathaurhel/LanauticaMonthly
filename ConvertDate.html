@@ -581,9 +581,9 @@
         const timePart = parts[0].trim();
         const datePart = parts[1].trim();
 
-        // Support : or . in time
-        let [time, modifier] = timePart.replace(":", ".").split(" ");
-        if (!time || !modifier) return { success: false, error: "Format modifier AM/PM salah" };
+        // Support : or . in time, with optional AM/PM (24-hour or 12-hour format)
+        let [time, modifier] = timePart.replace(":", ".").split(/\s+/);
+        if (!time) return { success: false, error: "Format waktu tidak valid" };
 
         let [hoursStr, minutesStr] = time.split(".");
         let hours = parseInt(hoursStr);
@@ -591,8 +591,14 @@
 
         if (isNaN(hours) || isNaN(minutes)) return { success: false, error: "Waktu jam/menit tidak valid" };
 
-        if (modifier.toUpperCase() === "PM" && hours !== 12) hours += 12;
-        if (modifier.toUpperCase() === "AM" && hours === 12) hours = 0;
+        if (modifier) {
+          const modUpper = modifier.toUpperCase();
+          if (modUpper !== "AM" && modUpper !== "PM") {
+            return { success: false, error: "Format modifier AM/PM salah" };
+          }
+          if (modUpper === "PM" && hours !== 12) hours += 12;
+          if (modUpper === "AM" && hours === 12) hours = 0;
+        }
 
         const dateParts = datePart.split(/\s+/);
         if (dateParts.length !== 3) return { success: false, error: "Format tanggal salah (butuh Hari Bulan Tahun)" };
