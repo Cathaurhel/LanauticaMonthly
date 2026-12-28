@@ -270,6 +270,7 @@
         <button class="btn btn-green" onclick="mergeTimelines()">Gabungkan &amp; Urutkan</button>
         <button class="btn btn-outline" onclick="copyMergedText()">Copy Rekap Teks</button>
         <button class="btn btn-outline" onclick="downloadMergedJson()">Download JSON</button>
+        <button class="btn btn-outline" onclick="clearSaved()">Reset Tersimpan</button>
       </div>
     </div>
 
@@ -303,7 +304,36 @@
   <div class="toast" id="toastMsg">Disalin ke clipboard.</div>
 
   <script>
+    const STORAGE_KEY = "lanautica_x_merged_v1";
     let mergedItems = [];
+
+    function loadSaved() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            mergedItems = parsed;
+            renderTable(0);
+          }
+        }
+      } catch {
+        mergedItems = [];
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedItems));
+      } catch {}
+    }
+
+    function clearSaved() {
+      mergedItems = [];
+      localStorage.removeItem(STORAGE_KEY);
+      renderTable(0);
+      showToast("Data tersimpan direset.");
+    }
 
     function showToast(msg) {
       const t = document.getElementById("toastMsg");
@@ -367,21 +397,11 @@
         .replace(/"/g, "&quot;");
     }
 
-    function mergeTimelines() {
-      const posts = safeParse(document.getElementById("inputPosts").value);
-      const replies = safeParse(document.getElementById("inputReplies").value);
-      const reposts = safeParse(document.getElementById("inputReposts").value);
-
-      const map = new Map();
-      [...posts, ...replies, ...reposts].forEach(item => {
-        if (!item.url) return;
-        if (!map.has(item.url)) {
-          map.set(item.url, item);
-        }
-      });
-
-      mergedItems = Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-      document.getElementById("countLabel").textContent = `${mergedItems.length} item`;
+    function renderTable(newCount) {
+      const label = newCount > 0
+        ? `${mergedItems.length} item (+${newCount} baru)`
+        : `${mergedItems.length} item`;
+      document.getElementById("countLabel").textContent = label;
 
       const tbody = document.getElementById("resultBody");
       if (mergedItems.length === 0) {
@@ -403,6 +423,32 @@
           </tr>`;
       }).join("");
     }
+
+    function mergeTimelines() {
+      const posts = safeParse(document.getElementById("inputPosts").value);
+      const replies = safeParse(document.getElementById("inputReplies").value);
+      const reposts = safeParse(document.getElementById("inputReposts").value);
+
+      const map = new Map();
+      mergedItems.forEach(item => {
+        if (item.url) map.set(item.url, item);
+      });
+
+      let newCount = 0;
+      [...posts, ...replies, ...reposts].forEach(item => {
+        if (!item.url) return;
+        if (!map.has(item.url)) {
+          map.set(item.url, item);
+          newCount++;
+        }
+      });
+
+      mergedItems = Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      saveToStorage();
+      renderTable(newCount);
+    }
+
+    loadSaved();
 
     async function copyMergedText() {
       if (mergedItems.length === 0) return;
