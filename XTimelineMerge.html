@@ -346,29 +346,50 @@
 
     function buildExtractorScript(type) {
       return `(() => {
-  const articles = [...document.querySelectorAll('article')];
+  const collected = new Map();
   const snowflakeToUnix = (url) => {
     const m = url.match(/\\/status\\/(\\d+)/);
     if (!m) return 0;
     return Number((BigInt(m[1]) >> 22n) + 1288834974657n) / 1000 | 0;
   };
-  const items = articles.map(el => {
-    const timeEl = el.querySelector('time[datetime]') || el.querySelector('time');
-    const linkEl = (timeEl && timeEl.closest('a')) || el.querySelector('a[href*="/status/"]');
-    const textEl = el.querySelector('[data-testid="tweetText"]') || el.querySelector('[lang]');
-    const url = linkEl ? linkEl.href : '';
-    const iso = timeEl ? timeEl.getAttribute('datetime') : '';
-    const timestamp = iso ? Math.floor(new Date(iso).getTime() / 1000) : snowflakeToUnix(url);
-    return {
-      type: '${type}',
-      timestamp,
-      iso: iso || (timestamp ? new Date(timestamp * 1000).toISOString() : ''),
-      url,
-      text: textEl ? textEl.innerText.replace(/\\s+/g, ' ').trim() : ''
-    };
-  }).filter(x => x.url && x.timestamp);
-  copy(JSON.stringify(items, null, 2));
-  console.log('Tersalin ' + items.length + ' item (${type}) ke clipboard!');
+  const scan = () => {
+    document.querySelectorAll('article').forEach(el => {
+      const timeEl = el.querySelector('time[datetime]') || el.querySelector('time');
+      const linkEl = (timeEl && timeEl.closest('a')) || el.querySelector('a[href*="/status/"]');
+      const textEl = el.querySelector('[data-testid="tweetText"]') || el.querySelector('[lang]');
+      const url = linkEl ? linkEl.href : '';
+      if (!url || collected.has(url)) return;
+      const iso = timeEl ? timeEl.getAttribute('datetime') : '';
+      const timestamp = iso ? Math.floor(new Date(iso).getTime() / 1000) : snowflakeToUnix(url);
+      if (!timestamp) return;
+      collected.set(url, {
+        type: '${type}',
+        timestamp,
+        iso: iso || new Date(timestamp * 1000).toISOString(),
+        url,
+        text: textEl ? textEl.innerText.replace(/\\s+/g, ' ').trim() : ''
+      });
+    });
+    btn.textContent = 'Selesai & Copy (' + collected.size + ' ${type})';
+  };
+  const old = document.getElementById('lanautica-x-btn');
+  if (old) old.remove();
+  const btn = document.createElement('button');
+  btn.id = 'lanautica-x-btn';
+  btn.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:999999;padding:12px 18px;background:#0ea5e9;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.4);';
+  btn.onclick = () => {
+    clearInterval(timer);
+    const arr = Array.from(collected.values());
+    navigator.clipboard.writeText(JSON.stringify(arr, null, 2)).then(() => {
+      btn.textContent = 'Tersalin ' + arr.length + ' item!';
+      btn.style.background = '#059669';
+      setTimeout(() => btn.remove(), 2500);
+    });
+  };
+  document.body.appendChild(btn);
+  scan();
+  const timer = setInterval(scan, 600);
+  console.log('Live collector aktif (${type}). Scroll halaman X, lalu klik tombol biru di pojok kanan bawah.');
 })();`;
     }
 
