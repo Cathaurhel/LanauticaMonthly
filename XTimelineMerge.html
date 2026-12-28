@@ -393,7 +393,8 @@
   };
   const scan = () => {
     if (stopped) return;
-    let reachedOlder = false;
+    let nonPinnedCount = 0;
+    let olderCount = 0;
     document.querySelectorAll('article').forEach(el => {
       const isPinned = el.innerText.includes('Pinned') || !!el.querySelector('[data-testid="socialContext"]')?.innerText.includes('Pinned');
       const timeEl = el.querySelector('time[datetime]') || el.querySelector('time');
@@ -404,9 +405,9 @@
       const iso = timeEl ? timeEl.getAttribute('datetime') : '';
       const timestamp = iso ? Math.floor(new Date(iso).getTime() / 1000) : snowflakeToUnix(url);
       if (!timestamp) return;
-      if (!isPinned && timestamp < minTs) {
-        reachedOlder = true;
-        return;
+      if (!isPinned) {
+        nonPinnedCount++;
+        if (timestamp < minTs) olderCount++;
       }
       if (timestamp >= minTs && timestamp <= maxTs && !collected.has(url)) {
         collected.set(url, {
@@ -419,7 +420,7 @@
       }
     });
     btn.textContent = 'Auto-Scroll... (' + collected.size + ' ${type})';
-    if (reachedOlder) {
+    if (nonPinnedCount >= 3 && olderCount === nonPinnedCount) {
       finish();
     } else {
       window.scrollBy(0, 900);
