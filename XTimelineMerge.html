@@ -487,7 +487,10 @@
             <td><span class="badge ${badgeClass}">${escapeHtml((item.type || "post").toUpperCase())}</span></td>
             <td style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">${escapeHtml(wib)}</td>
             <td>${escapeHtml(item.text || "-")}</td>
-            <td><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-blue);">Buka</a></td>
+            <td>
+              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-blue); margin-right: 10px;">Buka</a>
+              <button type="button" class="btn btn-outline" style="padding: 3px 8px; font-size: 11px;" onclick="copyLink('${escapeHtml(item.url)}')">Salin</button>
+            </td>
           </tr>`;
       }).join("");
     }
@@ -517,6 +520,15 @@
     }
 
     loadSaved();
+
+    async function copyLink(url) {
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("Link disalin ke clipboard.");
+      } catch {
+        showToast("Gagal menyalin link.");
+      }
+    }
 
     async function copyMergedText() {
       if (mergedItems.length === 0) return;
