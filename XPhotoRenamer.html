@@ -295,7 +295,32 @@
         </div>
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
           <span class="timestamp-badge" id="unixBadge"></span>
+          <button class="btn btn-outline" id="copySheetRowBtn" onclick="copySheetRow()">Copy Baris (Sheets)</button>
           <button class="btn btn-primary" id="downloadAllBtn" onclick="downloadAll()">Download Semua</button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--card-border); border-radius: 14px; padding: 14px;">
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Timestamp (Unix)</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="metaUnix" readonly style="padding: 8px 10px; font-size: 13px;" />
+            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaUnix', 'Timestamp')">Copy</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Caption</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="metaCaption" readonly style="padding: 8px 10px; font-size: 13px; font-family: 'Outfit', sans-serif;" />
+            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaCaption', 'Caption')">Copy</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Post URL</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="metaUrl" readonly style="padding: 8px 10px; font-size: 13px;" />
+            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaUrl', 'Post URL')">Copy</button>
+          </div>
         </div>
       </div>
 
@@ -390,6 +415,30 @@
       showToast(`${currentItems.length} foto berhasil diproses.`);
     }
 
+    let currentMeta = { unix: "", caption: "", url: "" };
+
+    async function copyField(inputId, label) {
+      const val = document.getElementById(inputId).value;
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast(`${label} disalin.`);
+      } catch {
+        showToast(`Gagal menyalin ${label}.`);
+      }
+    }
+
+    async function copySheetRow() {
+      if (!currentMeta.url) return;
+      const cleanCaption = currentMeta.caption.replace(/[\r\n\t]+/g, " ").trim();
+      const row = `${currentMeta.unix}\t${cleanCaption}\t${currentMeta.url}`;
+      try {
+        await navigator.clipboard.writeText(row);
+        showToast("Baris (Time, Caption, URL) disalin untuk Sheets.");
+      } catch {
+        showToast("Gagal menyalin baris.");
+      }
+    }
+
     async function fetchPhotos() {
       const urlInput = document.getElementById("tweetUrl").value.trim();
       const fetchBtn = document.getElementById("fetchBtn");
@@ -414,19 +463,35 @@
 
         const data = await res.json();
         const tweet = data.tweet;
-        if (!tweet || !tweet.media || !tweet.media.photos || tweet.media.photos.length === 0) {
-          showError("Postingan ini tidak memiliki foto atau tidak dapat diakses.");
+        if (!tweet) {
+          showError("Postingan tidak ditemukan atau tidak dapat diakses.");
           return;
         }
 
         const unix = tweet.created_timestamp || Math.floor(new Date(tweet.created_at).getTime() / 1000);
+        const cleanUrl = `https://x.com/${tweet.author.screen_name}/status/${tweetId}`;
+        const captionText = tweet.text || "";
+
+        currentMeta = { unix: String(unix), caption: captionText, url: cleanUrl };
+        document.getElementById("metaUnix").value = String(unix);
+        document.getElementById("metaCaption").value = captionText;
+        document.getElementById("metaUrl").value = cleanUrl;
+
         document.getElementById("tweetAuthor").textContent = `${tweet.author.name} (@${tweet.author.screen_name})`;
         document.getElementById("unixBadge").textContent = `Unix: ${unix}`;
 
         const grid = document.getElementById("photoGrid");
         grid.innerHTML = "";
 
-        tweet.media.photos.forEach((photo, idx) => {
+        const photos = (tweet.media && tweet.media.photos) ? tweet.media.photos : [];
+        const dlAllBtn = document.getElementById("downloadAllBtn");
+        dlAllBtn.style.display = photos.length > 0 ? "inline-flex" : "none";
+
+        if (photos.length === 0) {
+          grid.innerHTML = `<div style="grid-column: 1 / -1; color: var(--text-muted); font-size: 13px;">Postingan ini tidak memiliki foto (hanya teks/video). Info timestamp, caption, dan link tetap siap disalin.</div>`;
+        }
+
+        photos.forEach((photo, idx) => {
           const slideNum = String(idx + 1).padStart(3, "0");
           const origUrl = getOrigUrl(photo.url);
           const ext = getExt(photo.url);
