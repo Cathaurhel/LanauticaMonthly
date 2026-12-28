@@ -314,26 +314,27 @@
 
     function buildExtractorScript(type) {
       return `(() => {
-  let articles = [...document.querySelectorAll('article[data-testid="tweet"]')];
-  if (articles.length === 0) {
-    articles = [...document.querySelectorAll('article')].filter(a => a.querySelector('time[datetime]'));
-  }
+  const articles = [...document.querySelectorAll('article')];
+  const snowflakeToUnix = (url) => {
+    const m = url.match(/\\/status\\/(\\d+)/);
+    if (!m) return 0;
+    return Number((BigInt(m[1]) >> 22n) + 1288834974657n) / 1000 | 0;
+  };
   const items = articles.map(el => {
     const timeEl = el.querySelector('time[datetime]') || el.querySelector('time');
     const linkEl = (timeEl && timeEl.closest('a')) || el.querySelector('a[href*="/status/"]');
     const textEl = el.querySelector('[data-testid="tweetText"]') || el.querySelector('[lang]');
+    const url = linkEl ? linkEl.href : '';
     const iso = timeEl ? timeEl.getAttribute('datetime') : '';
+    const timestamp = iso ? Math.floor(new Date(iso).getTime() / 1000) : snowflakeToUnix(url);
     return {
       type: '${type}',
-      timestamp: iso ? Math.floor(new Date(iso).getTime() / 1000) : 0,
-      iso,
-      url: linkEl ? linkEl.href : '',
+      timestamp,
+      iso: iso || (timestamp ? new Date(timestamp * 1000).toISOString() : ''),
+      url,
       text: textEl ? textEl.innerText.replace(/\\s+/g, ' ').trim() : ''
     };
   }).filter(x => x.url && x.timestamp);
-  if (items.length === 0) {
-    console.warn('0 item ditemukan. Pastikan Console context di DevTools adalah "top" dan tweet sudah tampil di layar. Total <article>:', document.querySelectorAll('article').length);
-  }
   copy(JSON.stringify(items, null, 2));
   console.log('Tersalin ' + items.length + ' item (${type}) ke clipboard!');
 })();`;
