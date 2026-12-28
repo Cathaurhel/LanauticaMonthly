@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>X Photo &amp; Unix Renamer - Lanautica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #090d16, #111827, #1e293b);
+      --card-bg: rgba(30, 41, 59, 0.65);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-green: #059669;
+      --accent-green-hover: #047857;
+      --accent-blue: #38bdf8;
+      --accent-red: #dc2626;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Outfit', 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px;
+    }
+
+    .header-nav {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s ease;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--card-border);
+    }
+
+    .back-btn:hover {
+      color: var(--accent-blue);
+      border-color: rgba(56, 189, 248, 0.3);
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #34d399;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+    }
+
+    .pane-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 240px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent-green);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-green-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+    }
+
+    .btn-outline:hover {
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+
+    .helper-text {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .status-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status-error {
+      background: rgba(220, 38, 38, 0.15);
+      border: 1px solid rgba(220, 38, 38, 0.4);
+      color: #fca5a5;
+    }
+
+    .result-card {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .tweet-author {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .timestamp-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 6px 12px;
+      border-radius: 10px;
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .photo-item {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .photo-item img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      background: #090d16;
+    }
+
+    .photo-footer {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .photo-filename {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--accent-green);
+      color: #ffffff;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-nav">
+    <a href="index.html" class="back-btn">Hub Utama</a>
+    <div class="page-title">X Photo &amp; Unix Renamer</div>
+    <div style="width: 80px;"></div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="pane-title">Masukkan Link Postingan X (Twitter)</div>
+      <div class="input-row">
+        <input type="text" id="tweetUrl" placeholder="https://x.com/username/status/1234567890123456789" />
+        <button class="btn btn-primary" id="fetchBtn" onclick="fetchPhotos()">Ambil Foto</button>
+      </div>
+      <div class="helper-text">Otomatis mengambil timestamp postingan dan menamai setiap slide menjadi {unix}-001, -002, dst.</div>
+      <div class="status-box status-error" id="errorBox"></div>
+    </div>
+
+    <div class="card result-card" id="resultCard">
+      <div class="result-header">
+        <div>
+          <div class="tweet-author" id="tweetAuthor"></div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <span class="timestamp-badge" id="unixBadge"></span>
+          <button class="btn btn-primary" id="downloadAllBtn" onclick="downloadAll()">Download Semua</button>
+        </div>
+      </div>
+
+      <div class="photo-grid" id="photoGrid"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMessage">Selesai mengunduh.</div>
+
+  <script>
+    let currentItems = [];
+
+    function extractTweetId(url) {
+      const match = url.match(/(?:x\.com|twitter\.com)\/[^/]+\/status\/(\d+)/i);
+      return match ? match[1] : null;
+    }
+
+    function showError(msg) {
+      const box = document.getElementById("errorBox");
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function hideError() {
+      document.getElementById("errorBox").style.display = "none";
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toastMessage");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2500);
+    }
+
+    function getOrigUrl(url) {
+      try {
+        const u = new URL(url);
+        u.searchParams.set("name", "orig");
+        return u.toString();
+      } catch {
+        return url;
+      }
+    }
+
+    function getExt(url) {
+      try {
+        const u = new URL(url);
+        const fmt = u.searchParams.get("format");
+        if (fmt) return `.${fmt}`;
+        const m = u.pathname.match(/\.(jpg|jpeg|png|webp)$/i);
+        return m ? `.${m[1].toLowerCase()}` : ".jpg";
+      } catch {
+        return ".jpg";
+      }
+    }
+
+    async function downloadSingle(url, filename) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Fetch gagal");
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(blobUrl);
+      } catch {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    async function downloadAll() {
+      if (currentItems.length === 0) return;
+      const btn = document.getElementById("downloadAllBtn");
+      btn.disabled = true;
+      btn.textContent = "Mengunduh...";
+      for (const item of currentItems) {
+        await downloadSingle(item.url, item.filename);
+      }
+      btn.disabled = false;
+      btn.textContent = "Download Semua";
+      showToast(`${currentItems.length} foto berhasil diproses.`);
+    }
+
+    async function fetchPhotos() {
+      const urlInput = document.getElementById("tweetUrl").value.trim();
+      const fetchBtn = document.getElementById("fetchBtn");
+      const resultCard = document.getElementById("resultCard");
+
+      hideError();
+      resultCard.style.display = "none";
+      currentItems = [];
+
+      const tweetId = extractTweetId(urlInput);
+      if (!tweetId) {
+        showError("Link tidak valid. Pastikan formatnya seperti https://x.com/user/status/123456...");
+        return;
+      }
+
+      fetchBtn.disabled = true;
+      fetchBtn.textContent = "Memproses...";
+
+      try {
+        const res = await fetch(`https://api.fxtwitter.com/status/${tweetId}`);
+        if (!res.ok) throw new Error("Gagal mengambil data postingan dari API.");
+
+        const data = await res.json();
+        const tweet = data.tweet;
+        if (!tweet || !tweet.media || !tweet.media.photos || tweet.media.photos.length === 0) {
+          showError("Postingan ini tidak memiliki foto atau tidak dapat diakses.");
+          return;
+        }
+
+        const unix = tweet.created_timestamp || Math.floor(new Date(tweet.created_at).getTime() / 1000);
+        document.getElementById("tweetAuthor").textContent = `${tweet.author.name} (@${tweet.author.screen_name})`;
+        document.getElementById("unixBadge").textContent = `Unix: ${unix}`;
+
+        const grid = document.getElementById("photoGrid");
+        grid.innerHTML = "";
+
+        tweet.media.photos.forEach((photo, idx) => {
+          const slideNum = String(idx + 1).padStart(3, "0");
+          const origUrl = getOrigUrl(photo.url);
+          const ext = getExt(photo.url);
+          const filename = `${unix}-${slideNum}${ext}`;
+
+          currentItems.push({ url: origUrl, filename });
+
+          const itemEl = document.createElement("div");
+          itemEl.className = "photo-item";
+
+          const imgEl = document.createElement("img");
+          imgEl.src = photo.url;
+          imgEl.alt = filename;
+          imgEl.loading = "lazy";
+
+          const footerEl = document.createElement("div");
+          footerEl.className = "photo-footer";
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "photo-filename";
+          nameEl.textContent = filename;
+
+          const dlBtn = document.createElement("button");
+          dlBtn.type = "button";
+          dlBtn.className = "btn btn-outline";
+          dlBtn.style.padding = "8px 12px";
+          dlBtn.style.fontSize = "13px";
+          dlBtn.textContent = "Download";
+          dlBtn.onclick = () => downloadSingle(origUrl, filename);
+
+          footerEl.appendChild(nameEl);
+          footerEl.appendChild(dlBtn);
+          itemEl.appendChild(imgEl);
+          itemEl.appendChild(footerEl);
+          grid.appendChild(itemEl);
+        });
+
+        resultCard.style.display = "flex";
+      } catch (err) {
+        showError(err.message || "Terjadi kesalahan saat mengambil foto.");
+      } finally {
+        fetchBtn.disabled = false;
+        fetchBtn.textContent = "Ambil Foto";
+      }
+    }
+
+    document.getElementById("tweetUrl").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") fetchPhotos();
+    });
+  </script>
+</body>
+</html>
