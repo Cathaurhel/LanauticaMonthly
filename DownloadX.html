@@ -300,9 +300,7 @@
         </div>
       </div>
 
-      <video id="videoPreview" controls playsinline></video>
-
-      <div class="download-actions" id="downloadActions"></div>
+      <div id="videoList" style="display: flex; flex-direction: column; gap: 18px;"></div>
     </div>
     <div class="card">
       <details>
@@ -434,45 +432,75 @@
           return;
         }
 
-        const video = tweet.media.videos[0];
+        const videos = tweet.media.videos;
         const unix = tweet.created_timestamp || Math.floor(new Date(tweet.created_at).getTime() / 1000);
         const wibFormatted = formatWibOriginal(unix);
         const cleanUrl = `https://x.com/${tweet.author.screen_name}/status/${tweetId}`;
         const captionText = tweet.text || "";
-        const filename = `${unix}-001.mp4`;
 
         currentMeta = { time: wibFormatted, caption: captionText, url: cleanUrl };
         document.getElementById("metaTime").value = wibFormatted;
         document.getElementById("metaCaption").value = captionText;
         document.getElementById("metaUrl").value = cleanUrl;
-        document.getElementById("tweetAuthor").textContent = `${tweet.author.name} (@${tweet.author.screen_name})`;
+        document.getElementById("tweetAuthor").textContent = `${tweet.author.name} (@${tweet.author.screen_name}) — ${videos.length} Video`;
 
-        const videoEl = document.getElementById("videoPreview");
-        videoEl.src = video.url;
+        const listEl = document.getElementById("videoList");
+        listEl.innerHTML = "";
 
-        const actionsEl = document.getElementById("downloadActions");
-        actionsEl.innerHTML = "";
+        videos.forEach((video, idx) => {
+          const slideNum = String(idx + 1).padStart(3, "0");
+          const filename = `${unix}-${slideNum}.mp4`;
 
-        const dlBtn = document.createElement("button");
-        dlBtn.type = "button";
-        dlBtn.className = "btn btn-secondary";
-        dlBtn.textContent = `Download (${filename})`;
-        dlBtn.onclick = () => downloadVideoFile(video.url, filename, dlBtn);
-        actionsEl.appendChild(dlBtn);
+          const itemWrap = document.createElement("div");
+          itemWrap.style.cssText = "display: flex; flex-direction: column; gap: 12px; padding-top: 8px; border-top: 1px solid var(--card-border);";
 
-        const copyBtn = document.createElement("button");
-        copyBtn.type = "button";
-        copyBtn.className = "btn btn-outline";
-        copyBtn.textContent = "Copy Link MP4";
-        copyBtn.onclick = async () => {
-          try {
-            await navigator.clipboard.writeText(video.url);
-            showToast("Link MP4 disalin ke clipboard.");
-          } catch {
-            showToast("Gagal menyalin link.");
-          }
-        };
-        actionsEl.appendChild(copyBtn);
+          const videoEl = document.createElement("video");
+          videoEl.controls = true;
+          videoEl.playsInline = true;
+          videoEl.src = video.url;
+          itemWrap.appendChild(videoEl);
+
+          const actionsEl = document.createElement("div");
+          actionsEl.className = "download-actions";
+
+          const dlBtn = document.createElement("button");
+          dlBtn.type = "button";
+          dlBtn.className = "btn btn-secondary";
+          dlBtn.textContent = `Download (${filename})`;
+          dlBtn.onclick = () => downloadVideoFile(video.url, filename, dlBtn);
+          actionsEl.appendChild(dlBtn);
+
+          const copyNameBtn = document.createElement("button");
+          copyNameBtn.type = "button";
+          copyNameBtn.className = "btn btn-outline";
+          copyNameBtn.textContent = "Copy Nama File";
+          copyNameBtn.onclick = async () => {
+            try {
+              await navigator.clipboard.writeText(filename);
+              showToast(`Nama file ${filename} disalin.`);
+            } catch {
+              showToast("Gagal menyalin nama file.");
+            }
+          };
+          actionsEl.appendChild(copyNameBtn);
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "btn btn-outline";
+          copyBtn.textContent = "Copy Link MP4";
+          copyBtn.onclick = async () => {
+            try {
+              await navigator.clipboard.writeText(video.url);
+              showToast("Link MP4 disalin ke clipboard.");
+            } catch {
+              showToast("Gagal menyalin link.");
+            }
+          };
+          actionsEl.appendChild(copyBtn);
+
+          itemWrap.appendChild(actionsEl);
+          listEl.appendChild(itemWrap);
+        });
 
         resultCard.style.display = "flex";
       } catch (err) {
