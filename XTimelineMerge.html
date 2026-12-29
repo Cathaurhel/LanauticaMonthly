@@ -423,12 +423,13 @@
         if (timestamp < minTs) olderCount++;
       }
       if (timestamp >= minTs && timestamp <= maxTs && !collected.has(url)) {
+        const rawText = textEl ? (textEl.innerText || textEl.textContent || '') : '';
         collected.set(url, {
           type: '${type}',
           timestamp,
           iso: iso || new Date(timestamp * 1000).toISOString(),
           url,
-          text: textEl ? textEl.innerText.replace(/\\s+/g, ' ').trim() : ''
+          text: rawText.replace(/\\s+/g, ' ').trim()
         });
       }
     });
