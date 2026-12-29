@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lana Wrapped (CSV Analyzer) - Lanautica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #090d16, #111827, #1e293b);
+      --card-bg: rgba(30, 41, 59, 0.65);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-purple: #a78bfa;
+      --accent-green: #059669;
+      --accent-amber: #f59e0b;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Outfit', 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px;
+    }
+
+    .header-nav {
+      width: 100%;
+      max-width: 1050px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .back-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--card-border);
+    }
+
+    .back-btn:hover {
+      color: var(--accent-blue);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent-purple);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1050px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+    }
+
+    .dropzone {
+      border: 2px dashed rgba(167, 139, 250, 0.4);
+      border-radius: 14px;
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.45);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent-purple);
+      background: rgba(167, 139, 250, 0.1);
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    select {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .btn-primary {
+      background: var(--accent-purple);
+      color: #090d16;
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      margin-top: 6px;
+      color: var(--accent-blue);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 780px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .bar-label {
+      width: 90px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent-purple);
+      border-radius: 999px;
+    }
+
+    .bar-count {
+      width: 44px;
+      text-align: right;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 14px;
+    }
+
+    .list-item:last-child {
+      border-bottom: none;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--accent-green);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-nav">
+    <a href="index.html" class="back-btn">Hub Utama</a>
+    <div class="page-title">Lana Wrapped (CSV Analyzer)</div>
+    <div style="width: 80px;"></div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('csvInput').click()">
+        <div style="font-size: 17px; font-weight: 600; margin-bottom: 6px;">Klik atau Drag &amp; Drop File CSV dari Google Sheets</div>
+        <div style="font-size: 13px; color: var(--text-muted);">Mendukung tab X Posts (Time, Caption, Post URL, Image URL)</div>
+        <input type="file" id="csvInput" accept=".csv" style="display: none;" onchange="handleFileSelect(event)" />
+      </div>
+
+      <div class="controls-row" id="controlsRow" style="display: none;">
+        <label style="font-size: 13px; color: var(--text-muted);">
+          Filter Tahun:
+          <select id="yearFilter" onchange="analyzeRows()" style="margin-left: 6px;">
+            <option value="all">Semua Tahun</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" onclick="copyWrappedSummary()">Copy Ringkasan Wrapped</button>
+        <span id="fileInfo" style="font-size: 13px; color: var(--text-muted);"></span>
+      </div>
+    </div>
+
+    <div id="resultsWrap" style="display: none; flex-direction: column; gap: 20px;">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Total Post / Tweet</div>
+          <div class="stat-value" id="statPosts">0</div>
+          <div class="stat-sub" id="statPostsSub"></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Media (Foto)</div>
+          <div class="stat-value" id="statMedia" style="color: #34d399;">0</div>
+          <div class="stat-sub" id="statMediaSub"></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Bulan Paling Aktif</div>
+          <div class="stat-value" id="statTopMonth" style="color: var(--accent-amber); font-size: 22px;">-</div>
+          <div class="stat-sub" id="statTopMonthSub"></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Jam Paling Aktif (WIB)</div>
+          <div class="stat-value" id="statTopHour" style="color: var(--accent-purple); font-size: 22px;">-</div>
+          <div class="stat-sub" id="statTopDaySub"></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">Aktivitas per Bulan</div>
+          <div id="monthChart"></div>
+        </div>
+        <div class="card">
+          <div style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">Top Hashtag &amp; Mention</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">HASHTAG</div>
+          <div id="topHashtags" style="margin-bottom: 14px;"></div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">MENTION</div>
+          <div id="topMentions"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary style="cursor: pointer; font-weight: 600; font-size: 16px; color: var(--accent-purple);">Panduan &amp; Fungsi Lana Wrapped</summary>
+        <div style="margin-top: 12px; font-size: 14px; color: var(--text-muted); line-height: 1.6;">
+          <p><strong>Fungsi:</strong> Menghitung statistik tahunan/bulanan langsung dari file <code>.csv</code> Google Sheets (total tweet, total media/foto, bulan &amp; jam paling aktif, serta top hashtag &amp; mention).</p>
+          <p style="margin-top: 8px;"><strong>Cara Pakai:</strong></p>
+          <ul style="margin-left: 20px; margin-top: 4px;">
+            <li>Di Google Sheets, buka <strong>File -&gt; Download -&gt; Comma Separated Values (.csv)</strong>.</li>
+            <li>Upload file <code>.csv</code> tersebut ke halaman ini, lalu pilih tahun yang ingin direkap.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg">Disalin ke clipboard.</div>
+
+  <script>
+    const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    let parsedRecords = [];
+    let lastSummaryText = "";
+
+    function showToast(msg) {
+      const t = document.getElementById("toastMsg");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cur += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(cur);
+            cur = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(cur);
+            rows.push(row);
+            row = [];
+            cur = "";
+            i++;
+          } else if (ch === "\n") {
+            row.push(cur);
+            rows.push(row);
+            row = [];
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function parseDateFlexible(raw) {
+      if (!raw) return null;
+      const cleaned = raw.replace("UTC+07:00", "+07:00").trim();
+      const d = new Date(cleaned);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function loadCsvText(text, filename) {
+      const rows = parseCsv(text);
+      if (rows.length < 2) return;
+
+      const headers = rows[0].map(h => h.trim().toLowerCase());
+      const timeIdx = headers.findIndex(h => h.includes("time") || h.includes("date"));
+      const captionIdx = headers.findIndex(h => h.includes("caption") || h.includes("text"));
+      const urlIdx = headers.findIndex(h => h.includes("post url") || h === "url" || h.includes("link"));
+      const mediaIndices = headers
+        .map((h, idx) => (h.includes("image") || h.includes("media") || h.includes("video")) ? idx : -1)
+        .filter(idx => idx !== -1);
+
+      parsedRecords = [];
+      const years = new Set();
+
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const postUrl = urlIdx !== -1 ? (r[urlIdx] || "").trim() : "";
+        const timeRaw = timeIdx !== -1 ? (r[timeIdx] || "").trim() : "";
+        const caption = captionIdx !== -1 ? (r[captionIdx] || "").trim() : "";
+        if (!postUrl && !timeRaw && !caption) continue;
+
+        const date = parseDateFlexible(timeRaw);
+        const mediaCount = mediaIndices.reduce((acc, idx) => {
+          const val = (r[idx] || "").trim();
+          return acc + (val.startsWith("http") ? 1 : 0);
+        }, 0);
+
+        if (date) years.add(date.getFullYear());
+        parsedRecords.push({ date, caption, postUrl, mediaCount });
+      }
+
+      const yearSel = document.getElementById("yearFilter");
+      yearSel.innerHTML = `<option value="all">Semua Tahun</option>`;
+      Array.from(years).sort((a, b) => b - a).forEach(y => {
+        const opt = document.createElement("option");
+        opt.value = String(y);
+        opt.textContent = String(y);
+        yearSel.appendChild(opt);
+      });
+      if (years.has(2026)) yearSel.value = "2026";
+
+      document.getElementById("controlsRow").style.display = "flex";
+      document.getElementById("fileInfo").textContent = `${filename} (${parsedRecords.length} baris)`;
+      analyzeRows();
+    }
+
+    function analyzeRows() {
+      const yearVal = document.getElementById("yearFilter").value;
+      const filtered = parsedRecords.filter(rec => {
+        if (yearVal === "all") return true;
+        return rec.date && String(rec.date.getFullYear()) === yearVal;
+      });
+
+      const totalPosts = filtered.length;
+      const totalMedia = filtered.reduce((sum, r) => sum + r.mediaCount, 0);
+      const postsWithMedia = filtered.filter(r => r.mediaCount > 0).length;
+
+      const monthCounts = new Array(12).fill(0);
+      const hourCounts = new Array(24).fill(0);
+      const dayCounts = new Array(7).fill(0);
+      const hashtagMap = new Map();
+      const mentionMap = new Map();
+
+      filtered.forEach(r => {
+        if (r.date) {
+          const wib = new Date(r.date.toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
+          monthCounts[wib.getMonth()]++;
+          hourCounts[wib.getHours()]++;
+          dayCounts[wib.getDay()]++;
+        }
+        (r.caption.match(/#[\w\u00C0-\u024F]+/g) || []).forEach(tag => {
+          hashtagMap.set(tag, (hashtagMap.get(tag) || 0) + 1);
+        });
+        (r.caption.match(/@[\w]+/g) || []).forEach(m => {
+          mentionMap.set(m, (mentionMap.get(m) || 0) + 1);
+        });
+      });
+
+      const maxMonthCount = Math.max(...monthCounts, 1);
+      const topMonthIdx = monthCounts.indexOf(Math.max(...monthCounts));
+      const topHourIdx = hourCounts.indexOf(Math.max(...hourCounts));
+      const topDayIdx = dayCounts.indexOf(Math.max(...dayCounts));
+
+      document.getElementById("statPosts").textContent = totalPosts.toLocaleString("id-ID");
+      document.getElementById("statPostsSub").textContent = `${postsWithMedia} bermedia, ${totalPosts - postsWithMedia} teks saja`;
+      document.getElementById("statMedia").textContent = totalMedia.toLocaleString("id-ID");
+      document.getElementById("statMediaSub").textContent = totalPosts ? `Rata-rata ${(totalMedia / totalPosts).toFixed(2)} media/post` : "-";
+      document.getElementById("statTopMonth").textContent = totalPosts ? `${MONTH_NAMES[topMonthIdx]}` : "-";
+      document.getElementById("statTopMonthSub").textContent = totalPosts ? `${monthCounts[topMonthIdx]} post` : "";
+      document.getElementById("statTopHour").textContent = totalPosts ? `${String(topHourIdx).padStart(2, "0")}:00 WIB` : "-";
+      document.getElementById("statTopDaySub").textContent = totalPosts ? `Hari favorit: ${DAY_NAMES[topDayIdx]}` : "";
+
+      document.getElementById("monthChart").innerHTML = monthCounts.map((cnt, idx) => {
+        const pct = Math.round((cnt / maxMonthCount) * 100);
+        return `
+          <div class="bar-row">
+            <div class="bar-label">${MONTH_NAMES[idx]}</div>
+            <div class="bar-track"><div class="bar-fill" style="width: ${pct}%;"></div></div>
+            <div class="bar-count">${cnt}</div>
+          </div>`;
+      }).join("");
+
+      const renderTopList = (map, elId, emptyMsg) => {
+        const top = Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        document.getElementById(elId).innerHTML = top.length
+          ? top.map(([k, v]) => `<div class="list-item"><span>${k}</span><span style="font-family: 'JetBrains Mono', monospace; color: var(--accent-blue);">${v}x</span></div>`).join("")
+          : `<div style="font-size: 13px; color: var(--text-muted);">${emptyMsg}</div>`;
+      };
+
+      renderTopList(hashtagMap, "topHashtags", "Tidak ada hashtag.");
+      renderTopList(mentionMap, "topMentions", "Tidak ada mention.");
+
+      lastSummaryText = [
+        `LANA WRAPPED (${yearVal === "all" ? "Semua Tahun" : yearVal})`,
+        `- Total Post: ${totalPosts} (${postsWithMedia} bermedia, ${totalPosts - postsWithMedia} teks)`,
+        `- Total Media: ${totalMedia}`,
+        `- Bulan Paling Aktif: ${MONTH_NAMES[topMonthIdx]} (${monthCounts[topMonthIdx]} post)`,
+        `- Jam & Hari Favorit: ${String(topHourIdx).padStart(2, "0")}:00 WIB (${DAY_NAMES[topDayIdx]})`
+      ].join("\n");
+
+      document.getElementById("resultsWrap").style.display = "flex";
+    }
+
+    async function copyWrappedSummary() {
+      if (!lastSummaryText) return;
+      await navigator.clipboard.writeText(lastSummaryText);
+      showToast("Ringkasan Wrapped disalin.");
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => loadCsvText(ev.target.result, file.name);
+      reader.readAsText(file);
+    }
+
+    const dz = document.getElementById("dropzone");
+    dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", e => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => loadCsvText(ev.target.result, file.name);
+      reader.readAsText(file);
+    });
+  </script>
+</body>
+</html>
