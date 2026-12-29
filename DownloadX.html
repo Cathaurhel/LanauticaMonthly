@@ -271,9 +271,33 @@
     </div>
 
     <div class="card result-card" id="resultCard">
-      <div class="tweet-meta">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div class="tweet-author" id="tweetAuthor"></div>
-        <div class="tweet-text" id="tweetText"></div>
+        <button class="btn btn-outline" type="button" onclick="copySheetRow()">Copy Baris (Sheets)</button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--card-border); border-radius: 14px; padding: 14px;">
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Time (WIB)</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="metaTime" readonly style="padding: 8px 10px; font-size: 13px; min-width: 0;" />
+            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaTime', 'Time')">Copy</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Caption</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="metaCaption" readonly style="padding: 8px 10px; font-size: 13px; font-family: 'Outfit', sans-serif; min-width: 0;" />
+            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaCaption', 'Caption')">Copy</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Post URL</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="metaUrl" readonly style="padding: 8px 10px; font-size: 13px; min-width: 0;" />
+            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaUrl', 'Post URL')">Copy</button>
+          </div>
+        </div>
       </div>
 
       <video id="videoPreview" controls playsinline></video>
@@ -307,6 +331,66 @@
       setTimeout(() => toast.classList.remove("show"), 2500);
     }
 
+    let currentMeta = { time: "", caption: "", url: "" };
+
+    function formatWibOriginal(unixSec) {
+      const d = new Date(unixSec * 1000);
+      const wib = new Date(d.toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
+      const m = wib.getMonth() + 1;
+      const day = wib.getDate();
+      const y = wib.getFullYear();
+      const h = wib.getHours();
+      const min = String(wib.getMinutes()).padStart(2, "0");
+      const sec = String(wib.getSeconds()).padStart(2, "0");
+      return `${m}/${day}/${y} ${h}:${min}:${sec}`;
+    }
+
+    async function copyField(inputId, label) {
+      const val = document.getElementById(inputId).value;
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast(`${label} disalin.`);
+      } catch {
+        showToast(`Gagal menyalin ${label}.`);
+      }
+    }
+
+    async function copySheetRow() {
+      if (!currentMeta.url) return;
+      const cleanCaption = currentMeta.caption.replace(/[\r\n\t]+/g, " ").trim();
+      const row = `${currentMeta.time}\t${cleanCaption}\t${currentMeta.url}`;
+      try {
+        await navigator.clipboard.writeText(row);
+        showToast("Baris (Time, Caption, URL) disalin untuk Sheets.");
+      } catch {
+        showToast("Gagal menyalin baris.");
+      }
+    }
+
+    async function downloadVideoFile(url, filename, btn) {
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Mengunduh...";
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Fetch gagal");
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      } catch {
+        window.open(url, "_blank", "noopener,noreferrer");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
     async function fetchVideo() {
       const urlInput = document.getElementById("tweetUrl").value.trim();
       const fetchBtn = document.getElementById("fetchBtn");
@@ -338,8 +422,17 @@
         }
 
         const video = tweet.media.videos[0];
+        const unix = tweet.created_timestamp || Math.floor(new Date(tweet.created_at).getTime() / 1000);
+        const wibFormatted = formatWibOriginal(unix);
+        const cleanUrl = `https://x.com/${tweet.author.screen_name}/status/${tweetId}`;
+        const captionText = tweet.text || "";
+        const filename = `${unix}-001.mp4`;
+
+        currentMeta = { time: wibFormatted, caption: captionText, url: cleanUrl };
+        document.getElementById("metaTime").value = wibFormatted;
+        document.getElementById("metaCaption").value = captionText;
+        document.getElementById("metaUrl").value = cleanUrl;
         document.getElementById("tweetAuthor").textContent = `${tweet.author.name} (@${tweet.author.screen_name})`;
-        document.getElementById("tweetText").textContent = tweet.text || "";
 
         const videoEl = document.getElementById("videoPreview");
         videoEl.src = video.url;
@@ -347,13 +440,11 @@
         const actionsEl = document.getElementById("downloadActions");
         actionsEl.innerHTML = "";
 
-        const dlBtn = document.createElement("a");
-        dlBtn.href = video.url;
-        dlBtn.target = "_blank";
-        dlBtn.rel = "noopener noreferrer";
-        dlBtn.download = `x_video_${tweetId}.mp4`;
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
         dlBtn.className = "btn btn-secondary";
-        dlBtn.textContent = "Download MP4";
+        dlBtn.textContent = `Download (${filename})`;
+        dlBtn.onclick = () => downloadVideoFile(video.url, filename, dlBtn);
         actionsEl.appendChild(dlBtn);
 
         const copyBtn = document.createElement("button");
