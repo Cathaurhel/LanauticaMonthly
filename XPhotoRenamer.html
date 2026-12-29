@@ -327,6 +327,16 @@
       <div class="photo-grid" id="photoGrid"></div>
     </div>
     <div class="card">
+      <div class="pane-title">Bulk Mode: Banyak Link X -&gt; Google Sheets</div>
+      <textarea id="bulkUrls" rows="4" placeholder="Tempel banyak link postingan X di sini (1 link per baris)..." style="width: 100%; background: rgba(15, 23, 42, 0.65); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px 14px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 13px; resize: vertical; outline: none;"></textarea>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center;">
+        <button type="button" class="btn btn-primary" id="bulkFetchBtn" onclick="fetchBulkPosts()">Proses Semua</button>
+        <button type="button" class="btn btn-outline" id="bulkCopyBtn" onclick="copyBulkRows()" style="display: none;">Copy Semua Baris (Sheets)</button>
+        <span id="bulkStatus" style="font-size: 13px; color: var(--text-muted);"></span>
+      </div>
+    </div>
+
+    <div class="card">
       <details>
         <summary style="cursor: pointer; font-weight: 600; font-size: 16px; color: #34d399;">Panduan &amp; Fungsi X Post &amp; Photo Helper</summary>
         <div style="margin-top: 12px; font-size: 14px; color: var(--text-muted); line-height: 1.6;">
@@ -561,6 +571,65 @@
       } finally {
         fetchBtn.disabled = false;
         fetchBtn.textContent = "Ambil Post";
+      }
+    }
+
+    let bulkRows = [];
+
+    async function fetchBulkPosts() {
+      const raw = document.getElementById("bulkUrls").value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const btn = document.getElementById("bulkFetchBtn");
+      const copyBtn = document.getElementById("bulkCopyBtn");
+      const statusEl = document.getElementById("bulkStatus");
+
+      if (lines.length === 0) return;
+
+      btn.disabled = true;
+      copyBtn.style.display = "none";
+      bulkRows = [];
+
+      let success = 0;
+      let failed = 0;
+
+      for (let i = 0; i < lines.length; i++) {
+        statusEl.textContent = `Memproses ${i + 1} / ${lines.length}...`;
+        const tweetId = extractTweetId(lines[i]);
+        if (!tweetId) {
+          failed++;
+          continue;
+        }
+        try {
+          const res = await fetch(`https://api.fxtwitter.com/status/${tweetId}`);
+          if (!res.ok) throw new Error("API error");
+          const data = await res.json();
+          const tweet = data.tweet;
+          if (!tweet) throw new Error("Not found");
+          const unix = tweet.created_timestamp || Math.floor(new Date(tweet.created_at).getTime() / 1000);
+          const wibFormatted = formatWibOriginal(unix);
+          const cleanUrl = `https://x.com/${tweet.author.screen_name}/status/${tweetId}`;
+          const cleanCaption = (tweet.text || "").replace(/[\r\n\t]+/g, " ").trim();
+          bulkRows.push(`${wibFormatted}\t${cleanCaption}\t${cleanUrl}`);
+          success++;
+        } catch {
+          failed++;
+        }
+      }
+
+      btn.disabled = false;
+      statusEl.textContent = `Selesai: ${success} berhasil, ${failed} gagal.`;
+      if (bulkRows.length > 0) {
+        copyBtn.style.display = "inline-flex";
+      }
+    }
+
+    async function copyBulkRows() {
+      if (bulkRows.length === 0) return;
+      try {
+        await navigator.clipboard.writeText(bulkRows.join("\n"));
+        showToast(`${bulkRows.length} baris disalin untuk Google Sheets.`);
+      } catch {
+        showToast("Gagal menyalin baris.");
       }
     }
 

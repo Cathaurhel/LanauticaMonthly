@@ -264,9 +264,9 @@
   <div class="container">
     <div class="card">
       <div class="dropzone" id="dropzone" onclick="document.getElementById('csvInput').click()">
-        <div style="font-size: 17px; font-weight: 600; margin-bottom: 6px;">Klik atau Drag &amp; Drop File CSV dari Google Sheets</div>
-        <div style="font-size: 13px; color: var(--text-muted);">Mendukung tab X Posts (Time, Caption, Post URL, Image URL)</div>
-        <input type="file" id="csvInput" accept=".csv" style="display: none;" onchange="handleFileSelect(event)" />
+        <div style="font-size: 17px; font-weight: 600; margin-bottom: 6px;">Klik atau Drag &amp; Drop 1 atau Banyak File CSV dari Google Sheets</div>
+        <div style="font-size: 13px; color: var(--text-muted);">Mendukung gabungan beberapa tab sekaligus (X Posts, IG Stories, TikTok Stories, PM)</div>
+        <input type="file" id="csvInput" accept=".csv" multiple style="display: none;" onchange="handleFileSelect(event)" />
       </div>
 
       <div class="controls-row" id="controlsRow" style="display: none;">
@@ -303,6 +303,11 @@
           <div class="stat-value" id="statTopHour" style="color: var(--accent-purple); font-size: 22px;">-</div>
           <div class="stat-sub" id="statTopDaySub"></div>
         </div>
+      </div>
+
+      <div class="card" id="platformCard" style="display: none;">
+        <div style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Ringkasan per File / Platform</div>
+        <div id="platformBreakdown"></div>
       </div>
 
       <div class="two-col">
@@ -403,20 +408,29 @@
       return isNaN(d.getTime()) ? null : d;
     }
 
-    function loadCsvText(text, filename) {
+    function detectPlatform(filename) {
+      const lower = filename.toLowerCase();
+      if (lower.includes("ig") || lower.includes("instagram")) return "Instagram Stories";
+      if (lower.includes("tts") || lower.includes("tiktok")) return "TikTok Stories";
+      if (lower.includes("pm") || lower.includes("message")) return "JKT48 PM";
+      if (lower.includes("x ") || lower.includes("x_") || lower.includes("twitter") || lower.includes("post")) return "X Posts";
+      return filename.replace(/\.csv$/i, "");
+    }
+
+    function parseCsvToRecords(text, filename) {
       const rows = parseCsv(text);
-      if (rows.length < 2) return;
+      if (rows.length < 2) return [];
 
       const headers = rows[0].map(h => h.trim().toLowerCase());
       const timeIdx = headers.findIndex(h => h.includes("time") || h.includes("date"));
-      const captionIdx = headers.findIndex(h => h.includes("caption") || h.includes("text"));
+      const captionIdx = headers.findIndex(h => h.includes("caption") || h.includes("text") || h.includes("message"));
       const urlIdx = headers.findIndex(h => h.includes("post url") || h === "url" || h.includes("link"));
       const mediaIndices = headers
         .map((h, idx) => (h.includes("image") || h.includes("media") || h.includes("video")) ? idx : -1)
         .filter(idx => idx !== -1);
 
-      parsedRecords = [];
-      const years = new Set();
+      const platform = detectPlatform(filename);
+      const list = [];
 
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
@@ -431,8 +445,25 @@
           return acc + (val.startsWith("http") ? 1 : 0);
         }, 0);
 
-        if (date) years.add(date.getFullYear());
-        parsedRecords.push({ date, caption, postUrl, mediaCount });
+        list.push({ date, caption, postUrl, mediaCount, platform });
+      }
+      return list;
+    }
+
+    async function loadMultipleFiles(fileList) {
+      const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith(".csv"));
+      if (files.length === 0) return;
+
+      parsedRecords = [];
+      const years = new Set();
+
+      for (const file of files) {
+        const text = await file.text();
+        const recs = parseCsvToRecords(text, file.name);
+        recs.forEach(r => {
+          if (r.date) years.add(r.date.getFullYear());
+          parsedRecords.push(r);
+        });
       }
 
       const yearSel = document.getElementById("yearFilter");
@@ -446,7 +477,7 @@
       if (years.has(2026)) yearSel.value = "2026";
 
       document.getElementById("controlsRow").style.display = "flex";
-      document.getElementById("fileInfo").textContent = `${filename} (${parsedRecords.length} baris)`;
+      document.getElementById("fileInfo").textContent = `${files.length} file (${parsedRecords.length} baris)`;
       analyzeRows();
     }
 
@@ -516,6 +547,26 @@
       renderTopList(hashtagMap, "topHashtags", "Tidak ada hashtag.");
       renderTopList(mentionMap, "topMentions", "Tidak ada mention.");
 
+      const platformMap = new Map();
+      filtered.forEach(r => {
+        const p = r.platform || "Lainnya";
+        if (!platformMap.has(p)) platformMap.set(p, { posts: 0, media: 0 });
+        const entry = platformMap.get(p);
+        entry.posts++;
+        entry.media += r.mediaCount;
+      });
+
+      const platformCard = document.getElementById("platformCard");
+      if (platformMap.size > 1) {
+        platformCard.style.display = "block";
+        document.getElementById("platformBreakdown").innerHTML = Array.from(platformMap.entries())
+          .sort((a, b) => b[1].posts - a[1].posts)
+          .map(([name, info]) => `<div class="list-item"><span>${name}</span><span style="font-family: 'JetBrains Mono', monospace; color: var(--accent-blue);">${info.posts} post | ${info.media} media</span></div>`)
+          .join("");
+      } else {
+        platformCard.style.display = "none";
+      }
+
       lastSummaryText = [
         `LANA WRAPPED (${yearVal === "all" ? "Semua Tahun" : yearVal})`,
         `- Total Post: ${totalPosts} (${postsWithMedia} bermedia, ${totalPosts - postsWithMedia} teks)`,
@@ -534,11 +585,7 @@
     }
 
     function handleFileSelect(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => loadCsvText(ev.target.result, file.name);
-      reader.readAsText(file);
+      if (e.target.files.length > 0) loadMultipleFiles(e.target.files);
     }
 
     const dz = document.getElementById("dropzone");
@@ -547,11 +594,7 @@
     dz.addEventListener("drop", e => {
       e.preventDefault();
       dz.classList.remove("dragover");
-      const file = e.dataTransfer.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => loadCsvText(ev.target.result, file.name);
-      reader.readAsText(file);
+      if (e.dataTransfer.files.length > 0) loadMultipleFiles(e.dataTransfer.files);
     });
   </script>
 </body>
