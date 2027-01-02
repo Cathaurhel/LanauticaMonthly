@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IG &amp; TikTok Helper - Lanautica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #090d16, #111827, #1e293b);
+      --card-bg: rgba(30, 41, 59, 0.65);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-green: #059669;
+      --accent-green-hover: #047857;
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-red: #dc2626;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Outfit', 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px;
+    }
+
+    .header-nav {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s ease;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--card-border);
+    }
+
+    .back-btn:hover {
+      color: var(--accent-blue);
+      border-color: rgba(56, 189, 248, 0.3);
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent-amber);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+    }
+
+    .pane-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 240px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent-green);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-green-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+    }
+
+    .btn-outline:hover {
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .helper-text {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .status-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status-error {
+      background: rgba(220, 38, 38, 0.15);
+      border: 1px solid rgba(220, 38, 38, 0.4);
+      color: #fca5a5;
+    }
+
+    .result-card {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .post-author {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .timestamp-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 6px 12px;
+      border-radius: 10px;
+    }
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .media-item {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .media-item img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      background: #090d16;
+    }
+
+    .media-footer {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .media-filename {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    video {
+      width: 100%;
+      max-height: 460px;
+      border-radius: 14px;
+      background: #000000;
+      border: 1px solid var(--card-border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--accent-green);
+      color: #ffffff;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-nav">
+    <a href="index.html" class="back-btn">Hub Utama</a>
+    <div class="page-title">IG &amp; TikTok Helper</div>
+    <div style="width: 80px;"></div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="pane-title">Masukkan Link Postingan TikTok atau Instagram</div>
+      <div class="input-row">
+        <input type="text" id="postUrl" placeholder="https://www.tiktok.com/@user/video/... atau https://www.instagram.com/p/..." />
+        <button class="btn btn-primary" id="fetchBtn" onclick="fetchPost()">Ambil Media</button>
+      </div>
+      <div class="helper-text">Mendukung video &amp; slide foto TikTok (tanpa watermark) beserta Time (WIB), Caption, dan nama file {unix}-001.</div>
+      <div class="status-box status-error" id="errorBox"></div>
+    </div>
+
+    <div class="card result-card" id="resultCard">
+      <div class="result-header">
+        <div class="post-author" id="postAuthor"></div>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <span class="timestamp-badge" id="unixBadge"></span>
+          <button class="btn btn-outline" type="button" onclick="copySheetRow()">Copy Baris (Sheets)</button>
+          <button class="btn btn-primary" id="downloadAllBtn" onclick="downloadAll()" style="display: none;">Download Semua</button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--card-border); border-radius: 14px; padding: 14px;">
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Time (WIB)</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="metaTime" readonly style="padding: 8px 10px; font-size: 13px; min-width: 0;" />
+            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaTime', 'Time')">Copy</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Caption</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="metaCaption" readonly style="padding: 8px 10px; font-size: 13px; font-family: 'Outfit', sans-serif; min-width: 0;" />
+            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaCaption', 'Caption')">Copy</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Post URL</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="metaUrl" readonly style="padding: 8px 10px; font-size: 13px; min-width: 0;" />
+            <button type="button" class="btn btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="copyField('metaUrl', 'Post URL')">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="videoContainer" style="display: none; flex-direction: column; gap: 12px;"></div>
+      <div class="media-grid" id="photoGrid"></div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary style="cursor: pointer; font-weight: 600; font-size: 16px; color: var(--accent-amber);">Panduan &amp; Fungsi IG &amp; TikTok Helper</summary>
+        <div style="margin-top: 12px; font-size: 14px; color: var(--text-muted); line-height: 1.6;">
+          <p><strong>Fungsi:</strong> Mengambil video (tanpa watermark) atau slide foto beserta Time (WIB <code>M/D/YYYY H:mm:ss</code>), Caption, dan Post URL siap tempel ke Google Sheets.</p>
+          <p style="margin-top: 8px;"><strong>Catatan Platform:</strong></p>
+          <ul style="margin-left: 20px; margin-top: 4px;">
+            <li><strong>TikTok:</strong> Berjalan penuh di browser (video &amp; foto slide) menggunakan nama file otomatis <code>{unix}-001</code>, <code>-002</code>, dst.</li>
+            <li><strong>Instagram:</strong> Karena berjalan 100% di browser tanpa backend (GitHub Pages), Instagram sering memblokir pengambilan data langsung (CORS/login). Jika link Instagram diblokir, pesan error akan muncul.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMessage">Disalin ke clipboard.</div>
+
+  <script>
+    let currentItems = [];
+    let currentMeta = { time: "", caption: "", url: "" };
+
+    function showError(msg) {
+      const box = document.getElementById("errorBox");
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function hideError() {
+      document.getElementById("errorBox").style.display = "none";
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toastMessage");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2500);
+    }
+
+    function formatWibOriginal(unixSec) {
+      const d = new Date(unixSec * 1000);
+      const wib = new Date(d.toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
+      const m = wib.getMonth() + 1;
+      const day = wib.getDate();
+      const y = wib.getFullYear();
+      const h = wib.getHours();
+      const min = String(wib.getMinutes()).padStart(2, "0");
+      const sec = String(wib.getSeconds()).padStart(2, "0");
+      return `${m}/${day}/${y} ${h}:${min}:${sec}`;
+    }
+
+    async function copyField(inputId, label) {
+      const val = document.getElementById(inputId).value;
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast(`${label} disalin.`);
+      } catch {
+        showToast(`Gagal menyalin ${label}.`);
+      }
+    }
+
+    async function copySheetRow() {
+      if (!currentMeta.url) return;
+      const cleanCaption = currentMeta.caption.replace(/[\r\n\t]+/g, " ").trim();
+      const row = `${currentMeta.time}\t${cleanCaption}\t${currentMeta.url}`;
+      try {
+        await navigator.clipboard.writeText(row);
+        showToast("Baris (Time, Caption, URL) disalin untuk Sheets.");
+      } catch {
+        showToast("Gagal menyalin baris.");
+      }
+    }
+
+    async function downloadSingle(url, filename) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Fetch gagal");
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      } catch {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    async function downloadAll() {
+      if (currentItems.length === 0) return;
+      const btn = document.getElementById("downloadAllBtn");
+      btn.disabled = true;
+      btn.textContent = "Mengunduh...";
+      for (let i = 0; i < currentItems.length; i++) {
+        await downloadSingle(currentItems[i].url, currentItems[i].filename);
+        if (i < currentItems.length - 1) {
+          await new Promise(r => setTimeout(r, 350));
+        }
+      }
+      btn.disabled = false;
+      btn.textContent = "Download Semua";
+      showToast(`${currentItems.length} file berhasil diproses.`);
+    }
+
+    async function fetchPost() {
+      const rawUrl = document.getElementById("postUrl").value.trim();
+      const fetchBtn = document.getElementById("fetchBtn");
+      const resultCard = document.getElementById("resultCard");
+      const videoContainer = document.getElementById("videoContainer");
+      const photoGrid = document.getElementById("photoGrid");
+      const dlAllBtn = document.getElementById("downloadAllBtn");
+
+      hideError();
+      resultCard.style.display = "none";
+      videoContainer.style.display = "none";
+      videoContainer.innerHTML = "";
+      photoGrid.innerHTML = "";
+      dlAllBtn.style.display = "none";
+      currentItems = [];
+
+      if (!rawUrl) {
+        showError("Masukkan link TikTok atau Instagram terlebih dahulu.");
+        return;
+      }
+
+      const isTikTok = /tiktok\.com/i.test(rawUrl);
+      const isInstagram = /instagram\.com/i.test(rawUrl);
+
+      if (!isTikTok && !isInstagram) {
+        showError("Link tidak dikenali. Gunakan link dari tiktok.com atau instagram.com.");
+        return;
+      }
+
+      if (isInstagram) {
+        showError("Instagram memblokir pengambilan data langsung dari browser tanpa backend/login (CORS). Gunakan link TikTok atau download manual untuk Instagram.");
+        return;
+      }
+
+      fetchBtn.disabled = true;
+      fetchBtn.textContent = "Memproses...";
+
+      try {
+        const res = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(rawUrl)}`);
+        if (!res.ok) throw new Error("Gagal menghubungi API TikTok.");
+
+        const json = await res.json();
+        if (json.code !== 0 || !json.data) {
+          throw new Error(json.msg || "Postingan TikTok tidak ditemukan.");
+        }
+
+        const d = json.data;
+        const unix = d.create_time || Math.floor(Date.now() / 1000);
+        const wibFormatted = formatWibOriginal(unix);
+        const authorName = d.author ? `${d.author.nickname || d.author.unique_id} (@${d.author.unique_id})` : "TikTok User";
+        const cleanUrl = rawUrl.split("?")[0];
+        const captionText = d.title || "";
+
+        currentMeta = { time: wibFormatted, caption: captionText, url: cleanUrl };
+        document.getElementById("metaTime").value = wibFormatted;
+        document.getElementById("metaCaption").value = captionText;
+        document.getElementById("metaUrl").value = cleanUrl;
+        document.getElementById("postAuthor").textContent = authorName;
+        document.getElementById("unixBadge").textContent = `Unix: ${unix}`;
+
+        if (Array.isArray(d.images) && d.images.length > 0) {
+          d.images.forEach((imgUrl, idx) => {
+            const slideNum = String(idx + 1).padStart(3, "0");
+            const filename = `${unix}-${slideNum}.jpg`;
+            currentItems.push({ url: imgUrl, filename });
+
+            const itemEl = document.createElement("div");
+            itemEl.className = "media-item";
+
+            const imgEl = document.createElement("img");
+            imgEl.src = imgUrl;
+            imgEl.alt = filename;
+            imgEl.loading = "lazy";
+
+            const footerEl = document.createElement("div");
+            footerEl.className = "media-footer";
+
+            const nameEl = document.createElement("div");
+            nameEl.className = "media-filename";
+            nameEl.textContent = filename;
+
+            const dlBtn = document.createElement("button");
+            dlBtn.type = "button";
+            dlBtn.className = "btn btn-outline";
+            dlBtn.style.padding = "8px 12px";
+            dlBtn.style.fontSize = "13px";
+            dlBtn.textContent = "Download";
+            dlBtn.onclick = () => downloadSingle(imgUrl, filename);
+
+            footerEl.appendChild(nameEl);
+            footerEl.appendChild(dlBtn);
+            itemEl.appendChild(imgEl);
+            itemEl.appendChild(footerEl);
+            photoGrid.appendChild(itemEl);
+          });
+          dlAllBtn.style.display = "inline-flex";
+        } else if (d.play) {
+          const filename = `${unix}-001.mp4`;
+          videoContainer.style.display = "flex";
+
+          const videoEl = document.createElement("video");
+          videoEl.controls = true;
+          videoEl.playsInline = true;
+          videoEl.src = d.play;
+          videoContainer.appendChild(videoEl);
+
+          const actionsEl = document.createElement("div");
+          actionsEl.style.cssText = "display: flex; flex-wrap: wrap; gap: 12px;";
+
+          const dlBtn = document.createElement("button");
+          dlBtn.type = "button";
+          dlBtn.className = "btn btn-primary";
+          dlBtn.textContent = `Download (${filename})`;
+          dlBtn.onclick = () => downloadSingle(d.play, filename);
+          actionsEl.appendChild(dlBtn);
+
+          const copyNameBtn = document.createElement("button");
+          copyNameBtn.type = "button";
+          copyNameBtn.className = "btn btn-outline";
+          copyNameBtn.textContent = "Copy Nama File";
+          copyNameBtn.onclick = async () => {
+            await navigator.clipboard.writeText(filename);
+            showToast(`Nama file ${filename} disalin.`);
+          };
+          actionsEl.appendChild(copyNameBtn);
+
+          videoContainer.appendChild(actionsEl);
+        }
+
+        resultCard.style.display = "flex";
+      } catch (err) {
+        showError(err.message || "Terjadi kesalahan saat mengambil media.");
+      } finally {
+        fetchBtn.disabled = false;
+        fetchBtn.textContent = "Ambil Media";
+      }
+    }
+
+    document.getElementById("postUrl").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") fetchPost();
+    });
+  </script>
+</body>
+</html>
