@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IG &amp; TikTok Helper - Lanautica</title>
+  <title>TikTok Post &amp; Story - Lanautica</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -282,18 +282,18 @@
 
   <div class="header-nav">
     <a href="index.html" class="back-btn">Hub Utama</a>
-    <div class="page-title">IG &amp; TikTok Helper</div>
+    <div class="page-title">TikTok Post &amp; Story</div>
     <div style="width: 80px;"></div>
   </div>
 
   <div class="container">
     <div class="card">
-      <div class="pane-title">Masukkan Link Postingan TikTok atau Instagram</div>
+      <div class="pane-title">Masukkan Link Postingan atau Story TikTok</div>
       <div class="input-row">
-        <input type="text" id="postUrl" placeholder="https://www.tiktok.com/@user/video/... atau https://www.instagram.com/p/..." />
+        <input type="text" id="postUrl" placeholder="https://www.tiktok.com/@username/video/... atau link TikTok Story" />
         <button class="btn btn-primary" id="fetchBtn" onclick="fetchPost()">Ambil Media</button>
       </div>
-      <div class="helper-text">Mendukung video &amp; slide foto TikTok (tanpa watermark) beserta Time (WIB), Caption, dan nama file {unix}-001.</div>
+      <div class="helper-text">Mendukung video &amp; slide foto TikTok Post maupun Story (tanpa watermark) beserta Time (WIB), Caption, dan nama file {unix}-001.</div>
       <div class="status-box status-error" id="errorBox"></div>
     </div>
 
@@ -337,13 +337,13 @@
 
     <div class="card">
       <details>
-        <summary style="cursor: pointer; font-weight: 600; font-size: 16px; color: var(--accent-amber);">Panduan &amp; Fungsi IG &amp; TikTok Helper</summary>
+        <summary style="cursor: pointer; font-weight: 600; font-size: 16px; color: var(--accent-amber);">Panduan &amp; Fungsi TikTok Post &amp; Story</summary>
         <div style="margin-top: 12px; font-size: 14px; color: var(--text-muted); line-height: 1.6;">
-          <p><strong>Fungsi:</strong> Mengambil video (tanpa watermark) atau slide foto beserta Time (WIB <code>M/D/YYYY H:mm:ss</code>), Caption, dan Post URL siap tempel ke Google Sheets.</p>
-          <p style="margin-top: 8px;"><strong>Catatan Platform:</strong></p>
+          <p><strong>Fungsi:</strong> Mengambil video (tanpa watermark) atau slide foto dari TikTok Post &amp; Story beserta Time (WIB <code>M/D/YYYY H:mm:ss</code>), Caption, dan Post URL siap tempel ke Google Sheets.</p>
+          <p style="margin-top: 8px;"><strong>Cara Pakai:</strong></p>
           <ul style="margin-left: 20px; margin-top: 4px;">
-            <li><strong>TikTok:</strong> Berjalan penuh di browser (video &amp; foto slide) menggunakan nama file otomatis <code>{unix}-001</code>, <code>-002</code>, dst.</li>
-            <li><strong>Instagram:</strong> Karena berjalan 100% di browser tanpa backend (GitHub Pages), Instagram sering memblokir pengambilan data langsung (CORS/login). Jika link Instagram diblokir, pesan error akan muncul.</li>
+            <li>Tempel link TikTok Post atau Story, lalu klik <strong>Ambil Media</strong>.</li>
+            <li>Unduh video atau foto dengan nama otomatis <code>{unix}-001</code>, <code>-002</code>, dst., atau klik <strong>Copy Baris (Sheets)</strong> untuk menyalin Time, Caption, dan URL sekaligus.</li>
           </ul>
         </div>
       </details>
@@ -458,20 +458,12 @@
       currentItems = [];
 
       if (!rawUrl) {
-        showError("Masukkan link TikTok atau Instagram terlebih dahulu.");
+        showError("Masukkan link TikTok terlebih dahulu.");
         return;
       }
 
-      const isTikTok = /tiktok\.com/i.test(rawUrl);
-      const isInstagram = /instagram\.com/i.test(rawUrl);
-
-      if (!isTikTok && !isInstagram) {
-        showError("Link tidak dikenali. Gunakan link dari tiktok.com atau instagram.com.");
-        return;
-      }
-
-      if (isInstagram) {
-        showError("Instagram memblokir pengambilan data langsung dari browser tanpa backend/login (CORS). Gunakan link TikTok atau download manual untuk Instagram.");
+      if (!/tiktok\.com/i.test(rawUrl)) {
+        showError("Link tidak dikenali. Gunakan link dari tiktok.com (termasuk vt.tiktok.com / vm.tiktok.com).");
         return;
       }
 
