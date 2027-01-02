@@ -403,9 +403,27 @@
 
     function parseDateFlexible(raw) {
       if (!raw) return null;
-      const cleaned = raw.replace("UTC+07:00", "+07:00").trim();
+      const cleaned = raw
+        .replace(/UTC\s*([+-]\d{2}:?\d{2})/i, "$1")
+        .replace(/GMT\s*([+-]\d{2}:?\d{2})/i, "$1")
+        .trim();
       const d = new Date(cleaned);
-      return isNaN(d.getTime()) ? null : d;
+      if (!isNaN(d.getTime())) return d;
+
+      const m = cleaned.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (m) {
+        const a = parseInt(m[1], 10);
+        const b = parseInt(m[2], 10);
+        const y = parseInt(m[3], 10);
+        const hh = m[4] ? parseInt(m[4], 10) : 0;
+        const mm = m[5] ? parseInt(m[5], 10) : 0;
+        const ss = m[6] ? parseInt(m[6], 10) : 0;
+        const month = a > 12 ? b - 1 : a - 1;
+        const day = a > 12 ? a : b;
+        const d2 = new Date(y, month, day, hh, mm, ss);
+        return isNaN(d2.getTime()) ? null : d2;
+      }
+      return null;
     }
 
     function detectPlatform(filename) {
