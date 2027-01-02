@@ -474,7 +474,12 @@
         opt.textContent = String(y);
         yearSel.appendChild(opt);
       });
-      if (years.has(2026)) yearSel.value = "2026";
+      const currentYear = new Date().getFullYear();
+      if (years.has(currentYear)) {
+        yearSel.value = String(currentYear);
+      } else if (years.size > 0) {
+        yearSel.value = String(Math.max(...years));
+      }
 
       document.getElementById("controlsRow").style.display = "flex";
       document.getElementById("fileInfo").textContent = `${files.length} file (${parsedRecords.length} baris)`;

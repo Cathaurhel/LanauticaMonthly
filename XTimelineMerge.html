@@ -246,11 +246,11 @@
       <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
         <label style="font-size: 13px; color: var(--text-muted);">
           Dari Bulan:
-          <input type="month" id="fromMonth" value="2026-07" style="margin-left: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(15,23,42,0.7); color: var(--text-main);" />
+          <input type="month" id="fromMonth" value="2027-01" style="margin-left: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(15,23,42,0.7); color: var(--text-main);" />
         </label>
         <label style="font-size: 13px; color: var(--text-muted);">
           Sampai Bulan:
-          <input type="month" id="toMonth" value="2026-12" style="margin-left: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(15,23,42,0.7); color: var(--text-main);" />
+          <input type="month" id="toMonth" value="2027-12" style="margin-left: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(15,23,42,0.7); color: var(--text-main);" />
         </label>
       </div>
       <div class="btn-row">
@@ -368,8 +368,9 @@
     }
 
     function getMonthBounds() {
-      const fromVal = document.getElementById("fromMonth").value || "2026-07";
-      const toVal = document.getElementById("toMonth").value || "2026-12";
+      const nowYear = new Date().getFullYear();
+      const fromVal = document.getElementById("fromMonth").value || `${nowYear}-01`;
+      const toVal = document.getElementById("toMonth").value || `${nowYear}-12`;
       const [fy, fm] = fromVal.split("-").map(Number);
       const [ty, tm] = toVal.split("-").map(Number);
       const minTs = Math.floor(new Date(fy, fm - 1, 1, 0, 0, 0).getTime() / 1000);
