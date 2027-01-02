@@ -548,7 +548,9 @@
       document.getElementById("statTopMonth").textContent = totalPosts ? `${MONTH_NAMES[topMonthIdx]}` : "-";
       document.getElementById("statTopMonthSub").textContent = totalPosts ? `${monthCounts[topMonthIdx]} post` : "";
       document.getElementById("statTopHour").textContent = totalPosts ? `${String(topHourIdx).padStart(2, "0")}:00 WIB` : "-";
-      document.getElementById("statTopDaySub").textContent = totalPosts ? `Hari favorit: ${DAY_NAMES[topDayIdx]}` : "";
+      document.getElementById("statTopDaySub").textContent = totalPosts
+        ? `${hourCounts[topHourIdx]} post • Hari favorit: ${DAY_NAMES[topDayIdx]} (${dayCounts[topDayIdx]})`
+        : "";
 
       document.getElementById("monthChart").innerHTML = monthCounts.map((cnt, idx) => {
         const pct = Math.round((cnt / maxMonthCount) * 100);
