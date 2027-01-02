@@ -353,6 +353,7 @@
 
   <div class="toast" id="toastMessage">Selesai mengunduh.</div>
 
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
     let currentItems = [];
 
@@ -400,11 +401,26 @@
       }
     }
 
-    async function downloadSingle(url, filename, fallbackUrl) {
+    async function fetchWithTimeout(url, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        let res = await fetch(url);
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(id);
+      }
+    }
+
+    async function downloadSingle(url, filename, fallbackUrl, btnEl) {
+      const origText = btnEl ? btnEl.textContent : "";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "Mengunduh...";
+      }
+      try {
+        let res = await fetchWithTimeout(url);
         if (!res.ok && fallbackUrl && fallbackUrl !== url) {
-          res = await fetch(fallbackUrl);
+          res = await fetchWithTimeout(fallbackUrl);
         }
         if (!res.ok) throw new Error("Fetch gagal");
         const blob = await res.blob();
@@ -418,6 +434,11 @@
         setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
       } catch {
         window.open(fallbackUrl || url, "_blank", "noopener,noreferrer");
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = origText;
+        }
       }
     }
 
@@ -426,16 +447,55 @@
       const btn = document.getElementById("downloadAllBtn");
       btn.disabled = true;
       btn.textContent = "Mengunduh...";
-      for (let i = 0; i < currentItems.length; i++) {
-        const item = currentItems[i];
-        await downloadSingle(item.url, item.filename, item.fallbackUrl);
-        if (i < currentItems.length - 1) {
-          await new Promise(r => setTimeout(r, 350));
+
+      try {
+        if (typeof JSZip !== "undefined" && currentItems.length > 1) {
+          const zip = new JSZip();
+          let added = 0;
+          for (let i = 0; i < currentItems.length; i++) {
+            const item = currentItems[i];
+            btn.textContent = `Mengambil ${i + 1}/${currentItems.length}...`;
+            try {
+              let res = await fetchWithTimeout(item.url);
+              if (!res.ok && item.fallbackUrl && item.fallbackUrl !== item.url) {
+                res = await fetchWithTimeout(item.fallbackUrl);
+              }
+              if (res.ok) {
+                const blob = await res.blob();
+                zip.file(item.filename, blob);
+                added++;
+              }
+            } catch {}
+          }
+          if (added > 0) {
+            btn.textContent = "Membuat ZIP...";
+            const zipBlob = await zip.generateAsync({ type: "blob" });
+            const zipUrl = URL.createObjectURL(zipBlob);
+            const a = document.createElement("a");
+            a.href = zipUrl;
+            const unixPrefix = currentItems[0].filename.split("-")[0] || "x_photos";
+            a.download = `${unixPrefix}.zip`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(zipUrl), 5000);
+            showToast(`${added} foto berhasil diunduh sebagai ZIP.`);
+            return;
+          }
         }
+
+        for (let i = 0; i < currentItems.length; i++) {
+          const item = currentItems[i];
+          await downloadSingle(item.url, item.filename, item.fallbackUrl);
+          if (i < currentItems.length - 1) {
+            await new Promise(r => setTimeout(r, 350));
+          }
+        }
+        showToast(`${currentItems.length} foto berhasil diproses.`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Download Semua";
       }
-      btn.disabled = false;
-      btn.textContent = "Download Semua";
-      showToast(`${currentItems.length} foto berhasil diproses.`);
     }
 
     let currentMeta = { unix: "", caption: "", url: "" };
@@ -556,7 +616,7 @@
           dlBtn.style.padding = "8px 12px";
           dlBtn.style.fontSize = "13px";
           dlBtn.textContent = "Download";
-          dlBtn.onclick = () => downloadSingle(origUrl, filename, photo.url);
+          dlBtn.onclick = () => downloadSingle(origUrl, filename, photo.url, dlBtn);
 
           footerEl.appendChild(nameEl);
           footerEl.appendChild(dlBtn);
